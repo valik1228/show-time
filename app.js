@@ -11,19 +11,22 @@ let modalMode = 'add';
 // Format: { sectionIndex: true/false } (true = expanded, false = collapsed)
 let sectionExpandedState = {};
 
-// Smart Scroll-Up Header Behavior
-let lastScrollY = window.scrollY;
+// Reliable Smart Scroll Header Logic
+let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
 const headerEl = document.getElementById('appHeader');
 
 window.addEventListener('scroll', () => {
-  const currentScrollY = window.scrollY;
-  if (currentScrollY > 60 && currentScrollY > lastScrollY) {
+  const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+
+  // Only trigger hide after scrolling down past 80px
+  if (currentScrollY > 80 && currentScrollY > lastScrollY + 5) {
     headerEl.classList.add('nav-hidden');
-  } else {
+  } else if (currentScrollY < lastScrollY - 5 || currentScrollY <= 20) {
     headerEl.classList.remove('nav-hidden');
   }
-  lastScrollY = currentScrollY;
-});
+
+  lastScrollY = Math.max(0, currentScrollY);
+}, { passive: true });
 
 function parseData(text) {
   if (!text) return [];
@@ -428,4 +431,3 @@ function saveShowModal() {
   }
 }
 
-showDashboard();
