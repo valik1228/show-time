@@ -7,6 +7,10 @@ let currentFillerFilter = 'all';
 let allEpisodeIds = [];
 let modalMode = 'add';
 
+// Map to track user's manual collapse/expand overrides per section
+// Format: { sectionIndex: true/false } (true = expanded, false = collapsed)
+let sectionExpandedState = {};
+
 // Smart Scroll-Up Header Behavior
 let lastScrollY = window.scrollY;
 const headerEl = document.getElementById('appHeader');
@@ -70,6 +74,8 @@ function getShowStats(showId) {
 
 function showDashboard() {
   activeShowId = null;
+  sectionExpandedState = {}; // Reset section state on returning to dashboard
+
   document.getElementById('headerTitle').textContent = 'My Shows';
   document.getElementById('backBtn').classList.add('hidden');
   document.getElementById('loadListBtn').classList.add('hidden');
@@ -124,6 +130,9 @@ function openShow(showId) {
   activeShowId = showId;
   const show = shows[showId];
 
+  // Initialize collapse states for this show
+  initSectionExpandedState(showId, show.rawData);
+
   document.getElementById('headerTitle').textContent = show.title;
   document.getElementById('backBtn').classList.remove('hidden');
   document.getElementById('loadListBtn').classList.remove('hidden');
@@ -137,6 +146,32 @@ function openShow(showId) {
   setTimeout(scrollToFirstUnwatched, 200);
 }
 
+// Determines initial section states when opening a show:
+// Only the section with the first unwatched episode is open by default.
+function initSectionExpandedState(showId, rawData) {
+  const sectionsData = parseData(rawData);
+  sectionExpandedState = {};
+
+  let firstUnwatchedSectionIndex = -1;
+
+  sectionsData.forEach((section, sIndex) => {
+    section.episodes.forEach((ep, eIndex) => {
+      const epId = `${showId}_s${sIndex}_e${eIndex}`;
+      if (!watchedState[epId] && firstUnwatchedSectionIndex === -1) {
+        firstUnwatchedSectionIndex = sIndex;
+      }
+    });
+  });
+
+  if (firstUnwatchedSectionIndex === -1) {
+    firstUnwatchedSectionIndex = 0;
+  }
+
+  sectionsData.forEach((_, sIndex) => {
+    sectionExpandedState[sIndex] = (sIndex === firstUnwatchedSectionIndex);
+  });
+}
+
 function renderEpisodes() {
   const show = shows[activeShowId];
   const sectionsData = parseData(show.rawData);
@@ -146,33 +181,20 @@ function renderEpisodes() {
   allEpisodeIds = [];
   let totalEpisodes = 0;
   let totalWatched = 0;
-  let firstUnwatchedSectionIndex = -1;
-
-  // First pass to determine total count & locate the first unwatched episode
-  sectionsData.forEach((section, sIndex) => {
-    section.episodes.forEach((ep, eIndex) => {
-      const epId = `${activeShowId}_s${sIndex}_e${eIndex}`;
-      if (!watchedState[epId] && firstUnwatchedSectionIndex === -1) {
-        firstUnwatchedSectionIndex = sIndex;
-      }
-    });
-  });
-
-  // Default to opening the first section if all episodes are watched
-  if (firstUnwatchedSectionIndex === -1) {
-    firstUnwatchedSectionIndex = 0;
-  }
 
   sectionsData.forEach((section, sIndex) => {
     const sectionEl = document.createElement('div');
-    const isTargetSeason = sIndex === firstUnwatchedSectionIndex;
-    
-    sectionEl.className = `section ${isTargetSeason ? 'active-season' : 'collapsed'}`;
+    const isExpanded = !!sectionExpandedState[sIndex];
+
+    sectionEl.className = `section ${isExpanded ? 'active-season' : 'collapsed'}`;
 
     const headerEl = document.createElement('div');
     headerEl.className = 'section-header';
     headerEl.onclick = () => {
-      sectionEl.classList.toggle('collapsed');
+      // Toggle and remember the expanded state for this section
+      sectionExpandedState[sIndex] = !sectionExpandedState[sIndex];
+      sectionEl.classList.toggle('collapsed', !sectionExpandedState[sIndex]);
+      sectionEl.classList.toggle('active-season', sectionExpandedState[sIndex]);
     };
 
     const listEl = document.createElement('ul');
@@ -401,6 +423,7 @@ function saveShowModal() {
     shows[activeShowId].rawData = rawData;
     localStorage.setItem('appShows', JSON.stringify(shows));
     closeModal();
+    initSectionExpandedState(activeShowId, rawData);
     renderEpisodes();
   }
 }
