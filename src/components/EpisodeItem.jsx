@@ -16,4 +16,3 @@ function EpisodeItem({ ep, onToggle, onClickEpisode }) {
       {ep.isFiller && <span className="filler-badge">Filler</span>}
     </li>
   );
-}
