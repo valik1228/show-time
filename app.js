@@ -146,13 +146,34 @@ function renderEpisodes() {
   allEpisodeIds = [];
   let totalEpisodes = 0;
   let totalWatched = 0;
+  let firstUnwatchedSectionIndex = -1;
+
+  // First pass to determine total count & locate the first unwatched episode
+  sectionsData.forEach((section, sIndex) => {
+    section.episodes.forEach((ep, eIndex) => {
+      const epId = `${activeShowId}_s${sIndex}_e${eIndex}`;
+      if (!watchedState[epId] && firstUnwatchedSectionIndex === -1) {
+        firstUnwatchedSectionIndex = sIndex;
+      }
+    });
+  });
+
+  // Default to opening the first section if all episodes are watched
+  if (firstUnwatchedSectionIndex === -1) {
+    firstUnwatchedSectionIndex = 0;
+  }
 
   sectionsData.forEach((section, sIndex) => {
     const sectionEl = document.createElement('div');
-    sectionEl.className = 'section';
+    const isTargetSeason = sIndex === firstUnwatchedSectionIndex;
+    
+    sectionEl.className = `section ${isTargetSeason ? 'active-season' : 'collapsed'}`;
 
     const headerEl = document.createElement('div');
     headerEl.className = 'section-header';
+    headerEl.onclick = () => {
+      sectionEl.classList.toggle('collapsed');
+    };
 
     const listEl = document.createElement('ul');
     listEl.className = 'episode-list';
@@ -217,7 +238,10 @@ function renderEpisodes() {
     });
 
     headerEl.innerHTML = `
-      <span class="section-title">${section.title}</span>
+      <div class="section-title">
+        <span class="section-icon">▼</span>
+        <span>${section.title}</span>
+      </div>
       <span class="section-counter">${sectionWatchedCount}/${section.episodes.length}</span>
     `;
 

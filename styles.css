@@ -152,12 +152,18 @@ header.nav-hidden {
   color: var(--text-muted);
 }
 
+/* Collapsible Section Styles */
 .section {
   background: var(--card-bg);
   border-radius: 8px;
   margin-bottom: 16px;
   border: 1px solid var(--border-color);
   overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.section.active-season {
+  border-left: 3px solid var(--primary);
 }
 
 .section-header {
@@ -170,11 +176,35 @@ header.nav-hidden {
   justify-content: space-between;
   align-items: center;
   color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.section-header:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.section.collapsed .section-header {
+  border-bottom: none;
 }
 
 .section-title {
   flex: 1;
   padding-right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-icon {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.section.collapsed .section-icon {
+  transform: rotate(-90deg);
 }
 
 .section-counter {
@@ -185,6 +215,11 @@ header.nav-hidden {
 
 .episode-list {
   list-style: none;
+  display: block;
+}
+
+.section.collapsed .episode-list {
+  display: none;
 }
 
 .episode-item {
